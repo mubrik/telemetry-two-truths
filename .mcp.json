@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tos": {
+      "command": "tos",
+      "args": ["mcp"]
+    }
+  }
+}

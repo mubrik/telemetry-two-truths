@@ -1,0 +1,18 @@
+{
+  "name": "First App Bb",
+  "description": "A telemetryOS application",
+  "logoPath": "public/assets/tos-app.svg",
+  "thumbnailPath": "public/assets/thumbnail.png",
+  "version": "2026.4.0",
+  "useSpaRouting": true,
+  "mountPoints": {
+    "render": "/render",
+    "settings": "/settings",
+    "web": "/first-app-bb"
+  },
+  "devServer": {
+    "runCommand": "npm i && vite --port $PORT",
+    "url": "http://localhost:$PORT",
+    "readyPattern": "VITE.*ready in"
+  }
+}
