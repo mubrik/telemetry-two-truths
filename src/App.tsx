@@ -13,7 +13,7 @@ const router = createBrowserRouter([
     Component: Settings,
   },
   {
-    path: '/first-app-bb',
+    path: '/two-truths-and-a-lie',
     Component: Web,
   },
 ])

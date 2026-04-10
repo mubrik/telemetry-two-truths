@@ -1,182 +1,126 @@
 /**
- * Render view — the display content shown on physical signage devices.
- *
- * This template provides the shared scaffolding that every app needs:
- *   - Theme system (8 themes with CSS custom properties)
- *   - Responsive density tiers (full / comfortable / compact / minimal)
- *   - Entrance animations (14 presets)
- *   - Page padding and UI scale controls
- *   - Background toggle (gradient or transparent for layering)
- *   - Portrait/landscape detection
- *
- * Layout building blocks (CSS classes with entrance animation support):
- *   .content-header   — top-level header bar (title + subtitle)
- *   .content-card     — primary hero card with gradient background
- *   .detail-grid      — grid container for detail cards
- *   .detail-card      — small info cards (icon + value + label)
- *   .content-section  — secondary section (footer bar, list, etc.)
- *
- * To build your app:
- *   1. Add store hooks in hooks/store.ts and import them here.
- *   2. Add their isLoading flags to `isStoreLoading`.
- *   3. Replace the welcome content below with your layout using the classes above.
- *   4. Use `density` and `isPortrait` to adapt your layout to available space.
+ * Render view — Two Truths and a Lie
+ * Displays 3 statements with a countdown timer, reveals false statement after countdown.
  */
 
-import { useUiScaleToSetRem, useUiAspectRatio } from '@telemetryos/sdk/react'
+import { useUiScaleToSetRem } from '@telemetryos/sdk/react'
+import { useState, useEffect } from 'react'
 import {
   useThemeStoreState,
   useUiScaleStoreState,
   usePagePaddingStoreState,
   useAnimationStoreState,
   useShowBackgroundStoreState,
-  useSubtitleStoreState,
+  useQuestionSetsStoreState,
+  useRevealDelayStoreState,
+  useRevealHoldTimeStoreState,
+  useTextColorStoreState,
+  useBackgroundColorStoreState,
+  useBackgroundTransparencyStoreState,
 } from '../hooks/store'
-import { themes, type ThemeName, type Theme } from '../themes'
 import './Render.css'
-
-/** Maps a Theme's color tokens to CSS custom properties consumed by Render.css. */
-function applyThemeVars(theme: Theme) {
-  const c = theme.colors
-  return {
-    '--bg-start': c.bgStart,
-    '--bg-mid': c.bgMid,
-    '--bg-end': c.bgEnd,
-    '--card-start': c.cardStart,
-    '--card-mid1': c.cardMid1,
-    '--card-mid2': c.cardMid2,
-    '--card-end': c.cardEnd,
-    '--card-shadow': c.cardShadow,
-    '--primary': c.primary,
-    '--secondary': c.secondary,
-    '--muted': c.muted,
-    '--accent': c.accent,
-    '--card-bg': c.cardBg,
-    '--card-border': c.cardBorder,
-    '--status-good': c.statusGood,
-    '--font-family': theme.fontFamily,
-  } as React.CSSProperties
-}
-
-/**
- * Density tiers control spacing, font sizes, and which elements are visible.
- * Determined by UI scale combined with aspect ratio (portrait needs more room).
- */
-type Density = 'full' | 'comfortable' | 'compact' | 'minimal'
-
-function getDensity(uiScale: number, aspectRatio: number): Density {
-  const isPortrait = aspectRatio < 1
-  const pressure = uiScale * (isPortrait ? 1.2 : 1)
-  if (pressure < 1.4) return 'full'
-  if (pressure < 1.8) return 'comfortable'
-  if (pressure < 2.3) return 'compact'
-  return 'minimal'
-}
 
 export function Render() {
   // ── Store state ──────────────────────────────────────────────────────────
   const [isLoadingScale, uiScale] = useUiScaleStoreState()
-  const [isLoadingPadding, pagePadding] = usePagePaddingStoreState()
-  const [isLoadingTheme, themeName] = useThemeStoreState()
-  const [isLoadingAnim, animation] = useAnimationStoreState()
-  const [isLoadingBg, showBackground] = useShowBackgroundStoreState()
-  const [isLoadingSubtitle, subtitle] = useSubtitleStoreState()
-  const aspectRatio = useUiAspectRatio()
+  const [isLoadingPadding] = usePagePaddingStoreState()
+  const [isLoadingTheme] = useThemeStoreState()
+  const [isLoadingAnim] = useAnimationStoreState()
+  const [isLoadingBg] = useShowBackgroundStoreState()
+  const [isLoadingSets, questionSets] = useQuestionSetsStoreState()
+  const [isLoadingRevealDelay, revealDelay] = useRevealDelayStoreState()
+  const [isLoadingHoldTime, holdTime] = useRevealHoldTimeStoreState()
+  const [isLoadingTextColor] = useTextColorStoreState()
+  const [isLoadingBgColor] = useBackgroundColorStoreState()
+  const [isLoadingBgTransparency] = useBackgroundTransparencyStoreState()
 
-  // Drives rem scaling: html font-size = base * uiScale
   useUiScaleToSetRem(uiScale)
 
-  // ── Loading gate — render nothing until all store values are available ───
-  const isStoreLoading =
-    isLoadingScale ||
-    isLoadingPadding ||
-    isLoadingTheme ||
-    isLoadingAnim ||
-    isLoadingBg ||
-    isLoadingSubtitle
-  if (isStoreLoading) return null
+  // ── Question cycling state ───────────────────────────────────────────────
+  const [currentSetIndex, setCurrentSetIndex] = useState(0)
+  const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null)
+  const [isRevealed, setIsRevealed] = useState(false)
 
-  // ── Derived layout state ─────────────────────────────────────────────────
-  const resolvedName = (
-    Object.prototype.hasOwnProperty.call(themes, themeName) ? themeName : 'telemetryos'
-  ) as ThemeName
-  const theme = themes[resolvedName]
-  const isPortrait = aspectRatio < 1
-  const density = getDensity(uiScale, aspectRatio)
+  // ── Initialize and manage countdown/reveal cycle ──────────────────────────
+  useEffect(() => {
+    if (questionSets.length === 0) return
 
-  // Themes that need special CSS overlays register their modifier class here.
-  const themeModifier: Record<string, string> = {
-    telemetryos: 'render--telemetryos',
-    'neon-pulse': 'render--neon-pulse',
-    'solar-flare': 'render--solar-flare',
-    'emerald-matrix': 'render--emerald-matrix',
-    'arctic-aurora': 'render--arctic-aurora',
-    'the-matrix': 'render--the-matrix',
-    'plain-light': 'render--plain',
-    'plain-dark': 'render--plain',
+    if (!isRevealed) {
+      // Countdown phase
+      if (countdownSeconds === null) {
+        setCountdownSeconds(revealDelay)
+      }
+
+      const timer = setInterval(() => {
+        setCountdownSeconds((prev) => {
+          if (prev === null || prev <= 1) {
+            // Countdown reached zero — reveal
+            setIsRevealed(true)
+            return 0
+          }
+          return prev - 1
+        })
+      }, 1000)
+
+      return () => clearInterval(timer)
+    } else {
+      // Hold phase after reveal
+      const holdTimer = setTimeout(() => {
+        // Advance to next set
+        setCurrentSetIndex((prev) => (prev + 1) % questionSets.length)
+        setIsRevealed(false)
+        setCountdownSeconds(null)
+      }, holdTime * 1000)
+
+      return () => clearTimeout(holdTimer)
+    }
+  }, [isRevealed, countdownSeconds, revealDelay, holdTime, questionSets.length])
+
+  // ── If no questions configured, render transparent ────────────────────────
+  if (questionSets.length === 0 || isLoadingSets) {
+    return <div className="render" style={{ backgroundColor: 'transparent' }} />
   }
 
-  const animClass = `anim--${animation}`
-  const layoutClasses = [
-    'render',
-    themeModifier[resolvedName] ?? '',
-    isPortrait ? 'render--portrait' : '',
-    `render--${density}`,
-    animClass,
-    showBackground ? '' : 'render--no-bg',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const currentSet = questionSets[currentSetIndex]
+  const falseIndex = currentSet.falseIndex
+  const showExplanation = isRevealed && currentSet.explanation
 
-  // ── Render ───────────────────────────────────────────────────────────────
   return (
-    <div
-      key={animation}
-      className={layoutClasses}
-      style={{ ...applyThemeVars(theme), '--page-padding': pagePadding } as React.CSSProperties}
-    >
-      {/* Theme-specific background effects */}
-      {showBackground && resolvedName === 'telemetryos' && <div className="tos-sweep" />}
-      {showBackground && resolvedName === 'neon-pulse' && (
-        <div className="neon-pulse-bg">
-          <div className="neon-pulse-bg__orb" />
-          <div className="neon-pulse-bg__orb" />
-          <div className="neon-pulse-bg__orb" />
-        </div>
-      )}
-      {showBackground && resolvedName === 'solar-flare' && <div className="solar-flare-bg" />}
-      {showBackground && resolvedName === 'arctic-aurora' && <div className="arctic-aurora-bg" />}
-      {showBackground && resolvedName === 'the-matrix' && <div className="matrix-scanlines" />}
-
-      {/* ── Welcome content (replace with your app) ─────────────────────── */}
-
-      <img
-        src={
-          resolvedName === 'plain-light'
-            ? '/assets/telemetryos-wordmark-dark.svg'
-            : '/assets/telemetryos-wordmark.svg'
-        }
-        alt="TelemetryOS"
-        className="render__logo"
-      />
-
-      <div className="render__hero">
-        {density !== 'minimal' && (
-          <div className="render__hero-title">Welcome to TelemetryOS SDK</div>
+    <div className="render" style={{ backgroundColor: 'transparent' }}>
+      <div className="render__container">
+        {/* Category label (P3) */}
+        {currentSet.category && (
+          <div className="render__category">{currentSet.category}</div>
         )}
-        <div className="render__hero-subtitle">{subtitle}</div>
-      </div>
 
-      <div className="render__docs-information">
-        {density === 'full' && (
-          <>
-            <div className="render__docs-information-title">
-              To get started, edit the Render.tsx and Settings.tsx files
-            </div>
-            <div className="render__docs-information-text">
-              Visit our documentation on building applications to learn more
-            </div>
-          </>
+        {/* Statements (P1) */}
+        <div className="render__statements">
+          <div className={`render__statement render__statement--1 ${isRevealed && falseIndex === 0 ? 'render__statement--false' : ''}`}>
+            <span className="render__number">1</span>
+            <span className="render__text">{currentSet.statement1}</span>
+          </div>
+
+          <div className={`render__statement render__statement--2 ${isRevealed && falseIndex === 1 ? 'render__statement--false' : ''}`}>
+            <span className="render__number">2</span>
+            <span className="render__text">{currentSet.statement2}</span>
+          </div>
+
+          <div className={`render__statement render__statement--3 ${isRevealed && falseIndex === 2 ? 'render__statement--false' : ''}`}>
+            <span className="render__number">3</span>
+            <span className="render__text">{currentSet.statement3}</span>
+          </div>
+        </div>
+
+        {/* Countdown timer (P2) */}
+        {!isRevealed && countdownSeconds !== null && (
+          <div className="render__timer">
+            <div className="render__countdown">{countdownSeconds}</div>
+          </div>
+        )}
+
+        {/* Explanation on reveal */}
+        {showExplanation && (
+          <div className="render__explanation">{currentSet.explanation}</div>
         )}
       </div>
     </div>

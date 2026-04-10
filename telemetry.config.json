@@ -1,6 +1,6 @@
 {
-  "name": "First App Bb",
-  "description": "A telemetryOS application",
+  "name": "Two truths and a lie",
+  "description": "Cycle through names with personalized messages to grab shopper attention",
   "logoPath": "public/assets/tos-app.svg",
   "thumbnailPath": "public/assets/thumbnail.png",
   "version": "2026.4.0",
@@ -8,7 +8,7 @@
   "mountPoints": {
     "render": "/render",
     "settings": "/settings",
-    "web": "/first-app-bb"
+    "web": "/two-truths-and-a-lie"
   },
   "devServer": {
     "runCommand": "npm i && vite --port $PORT",

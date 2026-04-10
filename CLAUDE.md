@@ -1,6 +1,6 @@
 # TelemetryOS Application
 
-**Application:** First App Bb
+**Application:** Name Rotator
 
 ## Skills (REQUIRED)
 

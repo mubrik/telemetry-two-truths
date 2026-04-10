@@ -3,6 +3,9 @@
     "tos": {
       "command": "tos",
       "args": ["mcp"]
+    },
+    "telemetryos-documentation": {
+      "url": "https://docs.telemetryos.com/mcp"
     }
   }
 }

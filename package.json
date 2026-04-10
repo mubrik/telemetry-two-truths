@@ -1,7 +1,7 @@
 {
-  "name": "first-app-bb",
+  "name": "two-truths-and-a-lie",
   "version": "2026.4.0",
-  "description": "A telemetryOS application",
+  "description": "A TelemetryOS application for displaying three statements and revealing which one is false after a countdown.",
   "author": "",
   "scripts": {
     "dev": "tos dev",

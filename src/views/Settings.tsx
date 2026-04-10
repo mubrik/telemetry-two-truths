@@ -1,25 +1,7 @@
 /**
- * Settings view — configuration UI rendered inside the Studio admin portal.
+ * Settings view — Two Truths and a Lie configuration UI
  *
- * This view provides the standard appearance controls (theme, scale, padding,
- * animation, background toggle) that ship with every app.
- *
- * To add app-specific settings:
- *   1. Create store hooks in hooks/store.ts.
- *   2. Import and destructure them here alongside the existing hooks.
- *   3. Add their isLoading flags to the `isLoading` expression.
- *   4. Wrap your controls in a <SettingsSection title="Your Section">.
- *
- * Available SDK settings components:
- *   SettingsContainer, SettingsSection, SettingsDivider, SettingsHint,
- *   SettingsField, SettingsLabel,
- *   SettingsInputFrame, SettingsSelectFrame, SettingsSliderFrame,
- *   SettingsSwitchFrame, SettingsSwitchLabel,
- *   SettingsCheckboxFrame, SettingsCheckboxLabel
- *
- * SettingsSection is a collapsible accordion — use it to group related
- * controls under a heading. It manages its own open/closed state.
- * Always wrap new groups of settings in a SettingsSection.
+ * Operators can configure question sets, reveal timing, and appearance.
  */
 
 import {
@@ -29,10 +11,7 @@ import {
   SettingsInputFrame,
   SettingsLabel,
   SettingsSection,
-  SettingsSelectFrame,
   SettingsSliderFrame,
-  SettingsCheckboxFrame,
-  SettingsCheckboxLabel,
 } from '@telemetryos/sdk/react'
 import {
   useThemeStoreState,
@@ -40,39 +19,224 @@ import {
   usePagePaddingStoreState,
   useAnimationStoreState,
   useShowBackgroundStoreState,
-  useSubtitleStoreState,
-  useWelcomeMessageStoreState,
+  useQuestionSetsStoreState,
+  useRevealDelayStoreState,
+  useRevealHoldTimeStoreState,
+  useTextColorStoreState,
+  useBackgroundColorStoreState,
+  useBackgroundTransparencyStoreState,
+  type QuestionSet,
 } from '../hooks/store'
 import { themes } from '../themes'
 
 export function Settings() {
+  // ── Common appearance controls ───────────────────────────────────────
   const [isLoadingTheme, themeName, setThemeName] = useThemeStoreState()
-  const [isLoadingScale, uiScale, setUiScale] = useUiScaleStoreState(5)
+  const [isLoadingScale, uiScale, setUiScale] = useUiScaleStoreState()
   const [isLoadingPadding, pagePadding, setPagePadding] = usePagePaddingStoreState()
   const [isLoadingAnim, animation, setAnimation] = useAnimationStoreState()
   const [isLoadingBg, showBackground, setShowBackground] = useShowBackgroundStoreState()
-  const [isLoadingSubtitle, subtitle, setSubtitle] = useSubtitleStoreState(250)
-  const [isLoadingWelcome, welcomeMessage, setWelcomeMessage] = useWelcomeMessageStoreState(250)
+
+  // ── Two Truths specific controls ────────────────────────────────────
+  const [isLoadingSets, questionSets, setQuestionSets] = useQuestionSetsStoreState()
+  const [isLoadingRevealDelay, revealDelay, setRevealDelay] = useRevealDelayStoreState()
+  const [isLoadingHoldTime, holdTime, setHoldTime] = useRevealHoldTimeStoreState()
+  const [isLoadingTextColor, textColor, setTextColor] = useTextColorStoreState()
+  const [isLoadingBgColor, backgroundColor, setBackgroundColor] = useBackgroundColorStoreState()
+  const [isLoadingBgTransparency, backgroundTransparency, setBackgroundTransparency] =
+    useBackgroundTransparencyStoreState()
+
+  // ── Local editing state (for first question set in mockup) ───────────
+  const currentSet = questionSets[0] || {
+    id: 'qs-1',
+    statement1: '',
+    statement2: '',
+    statement3: '',
+    falseIndex: 0,
+    explanation: '',
+    category: '',
+  }
+
+  const updateCurrentSet = (updates: Partial<QuestionSet>) => {
+    const updated = { ...currentSet, ...updates }
+    setQuestionSets([updated, ...questionSets.slice(1)])
+  }
 
   const isLoading = isLoadingTheme || isLoadingScale || isLoadingPadding || isLoadingAnim || isLoadingBg
 
   return (
     <SettingsContainer>
-      {/* ── App-specific sections go here ─────────────────────────────── */}
+      {/* ── Question Content ────────────────────────────────────────────── */}
 
-      <SettingsSection title="Content">
+      <SettingsSection title="Question Set (Mockup)">
+        <SettingsHint>Stage 1: Editing the first question set as a sample.</SettingsHint>
+
         <SettingsField>
-          <SettingsLabel>Subtitle Text</SettingsLabel>
+          <SettingsLabel>Category (optional)</SettingsLabel>
           <SettingsInputFrame>
             <input
               type="text"
-              placeholder="Enter a subtitle..."
-              value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
-              disabled={isLoadingSubtitle}
+              placeholder="e.g., About Our Company"
+              value={currentSet.category}
+              onChange={(e) => updateCurrentSet({ category: e.target.value })}
+              disabled={isLoadingSets}
             />
           </SettingsInputFrame>
-          <SettingsHint>Displayed below the welcome title on the render view</SettingsHint>
+          <SettingsHint>Appears above statements for context</SettingsHint>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Statement 1</SettingsLabel>
+          <SettingsInputFrame>
+            <textarea
+              placeholder="Enter first statement (max 200 characters)"
+              value={currentSet.statement1}
+              onChange={(e) => updateCurrentSet({ statement1: e.target.value.slice(0, 200) })}
+              disabled={isLoadingSets}
+              maxLength={200}
+              style={{ minHeight: '60px', fontFamily: 'monospace' }}
+            />
+          </SettingsInputFrame>
+          <SettingsHint>{currentSet.statement1.length}/200 characters</SettingsHint>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Statement 2</SettingsLabel>
+          <SettingsInputFrame>
+            <textarea
+              placeholder="Enter second statement (max 200 characters)"
+              value={currentSet.statement2}
+              onChange={(e) => updateCurrentSet({ statement2: e.target.value.slice(0, 200) })}
+              disabled={isLoadingSets}
+              maxLength={200}
+              style={{ minHeight: '60px', fontFamily: 'monospace' }}
+            />
+          </SettingsInputFrame>
+          <SettingsHint>{currentSet.statement2.length}/200 characters</SettingsHint>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Statement 3</SettingsLabel>
+          <SettingsInputFrame>
+            <textarea
+              placeholder="Enter third statement (max 200 characters)"
+              value={currentSet.statement3}
+              onChange={(e) => updateCurrentSet({ statement3: e.target.value.slice(0, 200) })}
+              disabled={isLoadingSets}
+              maxLength={200}
+              style={{ minHeight: '60px', fontFamily: 'monospace' }}
+            />
+          </SettingsInputFrame>
+          <SettingsHint>{currentSet.statement3.length}/200 characters</SettingsHint>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Which statement is false?</SettingsLabel>
+          <SettingsInputFrame>
+            <select
+              value={currentSet.falseIndex}
+              onChange={(e) => updateCurrentSet({ falseIndex: Number(e.target.value) })}
+              disabled={isLoadingSets}
+            >
+              <option value={0}>Statement 1</option>
+              <option value={1}>Statement 2</option>
+              <option value={2}>Statement 3</option>
+            </select>
+          </SettingsInputFrame>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Explanation (optional)</SettingsLabel>
+          <SettingsInputFrame>
+            <textarea
+              placeholder="Shown when false statement is revealed"
+              value={currentSet.explanation}
+              onChange={(e) => updateCurrentSet({ explanation: e.target.value })}
+              disabled={isLoadingSets}
+              style={{ minHeight: '60px', fontFamily: 'monospace' }}
+            />
+          </SettingsInputFrame>
+          <SettingsHint>Brief explanation of why the selected statement is false</SettingsHint>
+        </SettingsField>
+      </SettingsSection>
+
+      {/* ── Timing ──────────────────────────────────────────────────────── */}
+
+      <SettingsSection title="Timing">
+        <SettingsField>
+          <SettingsLabel>Reveal Delay (seconds)</SettingsLabel>
+          <SettingsSliderFrame>
+            <input
+              type="range"
+              min="5"
+              max="30"
+              step="1"
+              value={revealDelay}
+              onChange={(e) => setRevealDelay(Number(e.target.value))}
+              disabled={isLoadingRevealDelay}
+            />
+          </SettingsSliderFrame>
+          <SettingsHint>{revealDelay}s countdown before revealing the false statement</SettingsHint>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Reveal Hold Time (seconds)</SettingsLabel>
+          <SettingsSliderFrame>
+            <input
+              type="range"
+              min="3"
+              max="10"
+              step="1"
+              value={holdTime}
+              onChange={(e) => setHoldTime(Number(e.target.value))}
+              disabled={isLoadingHoldTime}
+            />
+          </SettingsSliderFrame>
+          <SettingsHint>{holdTime}s to display answer before advancing</SettingsHint>
+        </SettingsField>
+      </SettingsSection>
+
+      {/* ── Colors ──────────────────────────────────────────────────────── */}
+
+      <SettingsSection title="Colors">
+        <SettingsField>
+          <SettingsLabel>Text Color</SettingsLabel>
+          <SettingsInputFrame>
+            <input
+              type="color"
+              value={textColor}
+              onChange={(e) => setTextColor(e.target.value)}
+              disabled={isLoadingTextColor}
+            />
+          </SettingsInputFrame>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Background Color</SettingsLabel>
+          <SettingsInputFrame>
+            <input
+              type="color"
+              value={backgroundColor}
+              onChange={(e) => setBackgroundColor(e.target.value)}
+              disabled={isLoadingBgColor}
+            />
+          </SettingsInputFrame>
+        </SettingsField>
+
+        <SettingsField>
+          <SettingsLabel>Background Opacity</SettingsLabel>
+          <SettingsSliderFrame>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={backgroundTransparency}
+              onChange={(e) => setBackgroundTransparency(Number(e.target.value))}
+              disabled={isLoadingBgTransparency}
+            />
+          </SettingsSliderFrame>
+          <SettingsHint>{backgroundTransparency}% opacity (0 = transparent, 100 = solid)</SettingsHint>
         </SettingsField>
       </SettingsSection>
 
@@ -81,17 +245,19 @@ export function Settings() {
       <SettingsSection title="Appearance">
         <SettingsField>
           <SettingsLabel>Theme</SettingsLabel>
-          <SettingsSelectFrame>
+          <SettingsInputFrame>
             <select
               disabled={isLoading}
               value={themeName}
               onChange={(e) => setThemeName(e.target.value)}
             >
               {Object.entries(themes).map(([key, theme]) => (
-                <option key={key} value={key}>{theme.label}</option>
+                <option key={key} value={key}>
+                  {theme.label}
+                </option>
               ))}
             </select>
-          </SettingsSelectFrame>
+          </SettingsInputFrame>
         </SettingsField>
 
         <SettingsField>
@@ -99,81 +265,31 @@ export function Settings() {
           <SettingsSliderFrame>
             <input
               type="range"
-              min={1}
-              max={3}
-              step={0.01}
-              disabled={isLoading}
+              min="1"
+              max="3"
+              step="0.1"
               value={uiScale}
-              onChange={(e) => setUiScale(parseFloat(e.target.value))}
+              onChange={(e) => setUiScale(Number(e.target.value))}
+              disabled={isLoading}
             />
-            <span>{uiScale}x</span>
           </SettingsSliderFrame>
+          <SettingsHint>{uiScale.toFixed(1)}x scale</SettingsHint>
         </SettingsField>
 
         <SettingsField>
-          <SettingsLabel>Padding</SettingsLabel>
+          <SettingsLabel>Page Padding</SettingsLabel>
           <SettingsSliderFrame>
             <input
               type="range"
-              min={0}
-              max={3}
-              step={0.01}
-              disabled={isLoading}
+              min="0"
+              max="3"
+              step="0.1"
               value={pagePadding}
-              onChange={(e) => setPagePadding(parseFloat(e.target.value))}
-            />
-            <span>{pagePadding}x</span>
-          </SettingsSliderFrame>
-        </SettingsField>
-
-        <SettingsField>
-          <SettingsLabel>Entrance Animation</SettingsLabel>
-          <SettingsSelectFrame>
-            <select
+              onChange={(e) => setPagePadding(Number(e.target.value))}
               disabled={isLoading}
-              value={animation}
-              onChange={(e) => setAnimation(e.target.value)}
-            >
-              <option value="fade-in">Fade</option>
-              <option value="fade">Fade Up</option>
-              <option value="flip">Flip</option>
-              <option value="unfold">Unfold</option>
-              <option value="scale">Scale</option>
-              <option value="zoom">Zoom</option>
-              <option value="slide">Slide</option>
-              <option value="drop">Drop</option>
-              <option value="bounce">Bounce</option>
-              <option value="rise">Rise</option>
-              <option value="blur">Blur</option>
-              <option value="glitch">Glitch</option>
-              <option value="none">None</option>
-            </select>
-          </SettingsSelectFrame>
-        </SettingsField>
-
-        <SettingsField>
-          <SettingsCheckboxFrame>
-            <input type="checkbox" disabled={isLoading} checked={showBackground} onChange={(e) => setShowBackground(e.target.checked)} />
-            <SettingsCheckboxLabel>Show Background</SettingsCheckboxLabel>
-          </SettingsCheckboxFrame>
-          <SettingsHint>Uncheck for a transparent background</SettingsHint>
-        </SettingsField>
-      </SettingsSection>
-
-      {/* ── Web ────────────────────────────────────────────────────────── */}
-
-      <SettingsSection title="Web">
-        <SettingsField>
-          <SettingsLabel>Welcome Message</SettingsLabel>
-          <SettingsInputFrame>
-            <input
-              type="text"
-              placeholder='A welcome message for the web view...'
-              value={welcomeMessage}
-              onChange={(e) => setWelcomeMessage(e.target.value)}
-              disabled={isLoadingWelcome}
             />
-          </SettingsInputFrame>
+          </SettingsSliderFrame>
+          <SettingsHint>{pagePadding.toFixed(1)}x padding</SettingsHint>
         </SettingsField>
       </SettingsSection>
     </SettingsContainer>

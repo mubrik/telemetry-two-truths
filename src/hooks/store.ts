@@ -29,13 +29,41 @@ export const useShowBackgroundStoreState = createUseInstanceStoreState<boolean>(
 
 // ── App-specific ────────────────────────────────────────────────────────────
 
-export const useSubtitleStoreState = createUseInstanceStoreState<string>('subtitle', 'Change this line in settings ⚙️ ↗️')
+/** Question set with three statements, false index, explanation, and category. */
+export interface QuestionSet {
+  id: string
+  statement1: string
+  statement2: string
+  statement3: string
+  falseIndex: number // 0, 1, or 2
+  explanation: string
+  category: string
+}
 
-// Add your app's store hooks here. Example:
-//
-//   export const useCityIdStoreState = createUseInstanceStoreState<number | null>('city-id', null)
-//   export const useUnitsStoreState = createUseInstanceStoreState<'imperial' | 'metric'>('units', 'metric')
+/** Array of question sets. */
+export const useQuestionSetsStoreState = createUseInstanceStoreState<QuestionSet[]>('question-sets', [
+  {
+    id: 'qs-1',
+    statement1: 'This is the first statement',
+    statement2: 'This is the false statement',
+    statement3: 'This is the third statement',
+    falseIndex: 1,
+    explanation: 'The second statement is false.',
+    category: 'Sample Question',
+  },
+])
 
-// ── Application-scoped (accessible from Settings, Render, and Web) ──────────
+/** Reveal delay in seconds after countdown. Range: 5-30. Default: 10. */
+export const useRevealDelayStoreState = createUseInstanceStoreState<number>('reveal-delay', 10)
 
-export const useWelcomeMessageStoreState = createUseApplicationStoreState<string>('welcome-message', 'Welcome!')
+/** Hold time in seconds after reveal before advancing. Range: 3-10. Default: 5. */
+export const useRevealHoldTimeStoreState = createUseInstanceStoreState<number>('reveal-hold-time', 5)
+
+/** Text color (for statements). */
+export const useTextColorStoreState = createUseInstanceStoreState<string>('text-color', '#ffffff')
+
+/** Background color. */
+export const useBackgroundColorStoreState = createUseInstanceStoreState<string>('background-color', '#000000')
+
+/** Background transparency: 0 (fully transparent) to 100 (fully opaque). */
+export const useBackgroundTransparencyStoreState = createUseInstanceStoreState<number>('background-transparency', 100)

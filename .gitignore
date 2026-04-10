@@ -31,3 +31,6 @@ yarn-error.log*
 
 # TelemetryOS Developer
 .telemetryos/
+llms.txt
+developer-instructions-v2.1.md
+prd-two-truths-and-a-lie.md
